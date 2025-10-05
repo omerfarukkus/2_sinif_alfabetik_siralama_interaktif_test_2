@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2. Sınıf Alfabetik Sıralama Testi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #f0f4f8; 
+        }
+        #chalkboard {
+            background-color: #3a5a40; /* Tebeşir tahtası yeşili */
+            border: 10px solid #7f5539; /* Ahşap çerçeve */
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2), inset 0 0 10px rgba(0,0,0,0.3);
+        }
+        .option-btn {
+            border-radius: 0.75rem;
+            padding: 1rem 1.5rem;
+            font-weight: 700;
+            color: white;
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+            width: 100%;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+         .option-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.25);
+        }
+        .feedback-popup {
+            animation: fadeInOut 1.5s ease-in-out forwards;
+        }
+        @keyframes fadeInOut {
+            0%, 100% { opacity: 0; transform: scale(0.8) translateY(20px); }
+            20%, 80% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .progress-bar-bg {
+            background-color: #588157;
+        }
+        .progress-bar {
+            background-color: #a3b18a;
+            transition: width 0.5s ease-in-out;
+        }
+        .options-disabled .option-btn {
+            pointer-events: none;
+            filter: grayscale(80%);
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4 bg-gray-100">
+
+    <div id="game-container" class="w-full max-w-3xl mx-auto">
+
+        <!-- Başlangıç Ekranı -->
+        <div id="start-screen" class="text-center p-8 bg-white rounded-2xl shadow-xl">
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-800 mb-4">2. Sınıf Alfabe Sıralama Testi</h1>
+            <p class="text-lg text-gray-600 mb-8">Soruları cevapla ve alfabeyi ne kadar iyi bildiğini göster!</p>
+            <button id="start-button" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-4 px-10 rounded-full text-xl shadow-lg transform hover:scale-105 transition-transform">
+                Başla
+            </button>
+        </div>
+        
+        <!-- Oyun Ekranı -->
+        <div id="game-screen" class="hidden">
+            <div id="chalkboard">
+                <header class="flex flex-col sm:flex-row justify-between items-center mb-6 pb-4 border-b-2 border-dashed border-gray-500 gap-4">
+                     <div class="flex items-center space-x-4">
+                        <div id="lives" class="flex space-x-1 text-3xl text-red-400"></div>
+                        <div id="score" class="text-xl font-bold bg-yellow-300 text-yellow-800 px-4 py-1 rounded-full">Puan: 0</div>
+                    </div>
+                    <div class="w-full sm:w-1/2">
+                        <div class="flex justify-between mb-1">
+                            <span class="text-base font-medium text-white">İlerleme</span>
+                            <span id="progress-text" class="text-sm font-medium text-white">Soru 1 / 12</span>
+                        </div>
+                        <div class="w-full progress-bar-bg rounded-full h-2.5">
+                            <div id="progress-bar" class="h-2.5 rounded-full" style="width: 8%"></div>
+                        </div>
+                    </div>
+                </header>
+                
+                <div class="min-h-[150px] flex items-center justify-center mb-8">
+                    <p id="question-text" class="text-3xl text-center font-semibold text-white"></p>
+                </div>
+                <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Seçenekler JS ile oluşturulacak -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- Bitiş Ekranı -->
+        <div id="end-screen" class="hidden text-center p-8 bg-white rounded-2xl shadow-xl">
+             <h1 id="end-title" class="text-4xl md:text-5xl font-bold text-gray-800 mb-4">Test Bitti!</h1>
+             <p class="text-xl text-gray-600 mb-6">Toplam Puanın: <span id="final-score" class="font-bold"></span></p>
+             <button id="restart-button" class="bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-10 rounded-full text-xl shadow-lg transform hover:scale-105 transition-transform">
+                 Yeniden Oyna
+             </button>
+        </div>
+
+    </div>
+    
+    <!-- Geri bildirim pop-up'ı için konteyner -->
+    <div id="feedback-container" class="fixed bottom-10 left-1/2 -translate-x-1/2 z-50"></div>
+
+
+    <script>
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const endScreen = document.getElementById('end-screen');
+        const startButton = document.getElementById('start-button');
+        const restartButton = document.getElementById('restart-button');
+        const livesEl = document.getElementById('lives');
+        const scoreEl = document.getElementById('score');
+        const finalScoreEl = document.getElementById('final-score');
+        const endTitleEl = document.getElementById('end-title');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackContainer = document.getElementById('feedback-container');
+        const progressBar = document.getElementById('progress-bar');
+        const progressText = document.getElementById('progress-text');
+
+        const questions = [
+            { question: "'Gece', 'Sabah', 'Akşam' kelimeleri sözlükte nasıl sıralanır?", options: ["Akşam-Gece-Sabah", "Sabah-Gece-Akşam", "Gece-Akşam-Sabah"], correctAnswer: "Akşam-Gece-Sabah" },
+            { question: "Hangi duygu sözlükte <strong>önce</strong> gelir?", options: ["Mutlu", "Üzgün", "Öfke"], correctAnswer: "Mutlu" },
+            { question: "Alfabemizin 20. harfi hangisidir?", options: ["P", "R", "S"], correctAnswer: "P" },
+            { question: "'Yağmur', 'Toprak', 'Bulut' kelimelerinden hangisi sözlükte en <strong>sondadır</strong>?", options: ["Yağmur", "Toprak", "Bulut"], correctAnswer: "Yağmur" },
+            { question: "'Doktor', 'Polis', 'Hemşire' mesleklerinden hangisi sözlükte <strong>ortada</strong> yer alır?", options: ["Doktor", "Polis", "Hemşire"], correctAnswer: "Hemşire" },
+            { question: "Hangi kelime sözlükte <strong>en başta</strong> yer alır?", options: ["Şarkı", "Türkü", "Masal"], correctAnswer: "Masal" },
+            { question: "Alfabemizde 'C' harfinden hemen <strong>sonraki</strong> harf hangisidir?", options: ["Ç", "D", "B"], correctAnswer: "Ç" },
+            { question: "'Diş', 'Saç', 'El' kelimelerinden hangisi sözlükte en <strong>sondadır</strong>?", options: ["Diş", "Saç", "El"], correctAnswer: "Saç" },
+            { question: "Hangi yerleşim yeri sözlükte <strong>önce</strong> gelir?", options: ["Şehir", "Köy", "Vatan"], correctAnswer: "Köy" },
+            { question: "Alfabemizin 13. harfi hangisidir?", options: ["J", "K", "L"], correctAnswer: "J" },
+            { question: "'Park', 'Market', 'Manav' kelimelerinden hangisi sözlükte <strong>ortada</strong> yer alır?", options: ["Park", "Market", "Manav"], correctAnswer: "Market" },
+            { question: "Hangi kelime sözlükte en <strong>sonda</strong> yer alır?", options: ["Yol", "Zil", "Ay"], correctAnswer: "Zil" }
+        ];
+
+        let score, lives, shuffledQuestions, currentQuestionIndex;
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function startGame() {
+            score = 0;
+            lives = 4;
+            currentQuestionIndex = 0;
+            shuffledQuestions = shuffleArray([...questions]);
+
+            updateScore();
+            updateLives();
+            showQuestion();
+
+            startScreen.classList.add('hidden');
+            endScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+        }
+
+        function showQuestion() {
+            if (currentQuestionIndex >= shuffledQuestions.length) {
+                endGame();
+                return;
+            }
+
+            const question = shuffledQuestions[currentQuestionIndex];
+            questionText.innerHTML = question.question;
+            optionsContainer.innerHTML = '';
+            optionsContainer.classList.remove('options-disabled');
+
+            updateProgress();
+
+            const optionColors = ['bg-red-500', 'bg-blue-500', 'bg-yellow-500', 'bg-green-500'];
+            
+            const shuffledOptions = shuffleArray([...question.options]);
+
+            shuffledOptions.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.className = `option-btn text-2xl ${optionColors[index % 4]}`;
+                button.addEventListener('click', () => selectAnswer(option, question.correctAnswer));
+                optionsContainer.appendChild(button);
+            });
+        }
+        
+        function selectAnswer(selectedOption, correctAnswer) {
+            optionsContainer.classList.add('options-disabled');
+            const isCorrect = selectedOption === correctAnswer;
+
+            if (isCorrect) {
+                score += 10;
+                showFeedback('Doğru! 🎉', 'bg-green-500');
+            } else {
+                lives--;
+                showFeedback('Yanlış! 😟', 'bg-red-500');
+            }
+            
+            updateScore();
+            updateLives();
+            
+            setTimeout(() => {
+                 if (lives <= 0) {
+                    endGame();
+                } else {
+                    currentQuestionIndex++;
+                    showQuestion();
+                }
+            }, 1500);
+        }
+        
+        function showFeedback(message, bgColor) {
+            const feedbackEl = document.createElement('div');
+            feedbackEl.textContent = message;
+            feedbackEl.className = `feedback-popup text-white font-bold text-2xl py-3 px-6 rounded-full shadow-xl ${bgColor}`;
+            feedbackContainer.innerHTML = '';
+            feedbackContainer.appendChild(feedbackEl);
+        }
+
+        function updateProgress() {
+            const progressPercentage = ((currentQuestionIndex + 1) / questions.length) * 100;
+            progressBar.style.width = `${progressPercentage}%`;
+            progressText.textContent = `Soru ${currentQuestionIndex + 1} / ${questions.length}`;
+        }
+
+        function updateScore() {
+            scoreEl.textContent = `Puan: ${score}`;
+        }
+
+        function updateLives() {
+            livesEl.innerHTML = '';
+            for (let i = 0; i < 4; i++) {
+                const heart = document.createElement('span');
+                heart.textContent = i < lives ? '❤️' : '🤍';
+                if (i >= lives) heart.classList.add('opacity-40');
+                livesEl.appendChild(heart);
+            }
+        }
+        
+        function endGame() {
+            gameScreen.classList.add('hidden');
+            endScreen.classList.remove('hidden');
+            finalScoreEl.textContent = score;
+            
+            if (lives === 0) {
+                 endTitleEl.textContent = "Tekrar Dene! 👍";
+            } else if (score >= 90) {
+                endTitleEl.textContent = "Harikasın! 🏆";
+            } else {
+                 endTitleEl.textContent = "Çok İyi! 😊";
+            }
+        }
+
+        startButton.addEventListener('click', startGame);
+        restartButton.addEventListener('click', startGame);
+
+    </script>
+</body>
+</html>
+
